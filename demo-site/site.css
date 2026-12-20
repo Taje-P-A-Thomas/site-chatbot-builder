@@ -1,0 +1,11 @@
+body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#2b2118;background:#fffaf2;line-height:1.6}
+header{background:#f4a52b;padding:18px 6vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header a.logo{font-size:22px;font-weight:bold;color:#2b2118;text-decoration:none}
+nav a{margin-left:16px;color:#2b2118;font-family:Arial,sans-serif;font-size:14px}
+main{max-width:820px;margin:0 auto;padding:30px 6vw 60px}
+h1{font-size:34px;margin:0 0 10px}h2{margin-top:30px}
+.banner{background:#2b2118;color:#fff;padding:8px 6vw;font-family:Arial,sans-serif;font-size:13px}
+.rooms{display:grid;gap:14px}.room{background:#fff;border:1px solid #f0dfc4;border-radius:12px;padding:14px 18px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #f0dfc4;padding:8px;text-align:left}
+footer{background:#2b2118;color:#f6e7cf;padding:24px 6vw;font-family:Arial,sans-serif;font-size:14px}
+.demo-note{background:#fff3cd;border:1px solid #f4d06f;padding:10px 14px;border-radius:10px;font-family:Arial,sans-serif;font-size:13px}

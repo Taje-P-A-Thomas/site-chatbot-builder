@@ -1,0 +1,71 @@
+# AI Website Chatbot Builder
+
+Paste a website address and get a chat assistant for it. The server reads up to 12 pages of the site, Claude writes the bot's greeting and starter questions, and the bot answers visitors' questions from the site's own text, citing the pages it used. When the site doesn't cover something, it says so and points people to the business's contact details instead of guessing. One script tag puts the bubble on any website.
+
+Part of Tajé Thomas's AI portfolio. Powered by Claude.
+
+**Live demo:** https://taje-site-chatbot-builder.vercel.app  
+**Portfolio pillar:** AI & Software Systems  
+**More of my work:** [all projects](https://github.com/tret234/Taje_P_A_Thomas_AI_Systems_Portfolio)
+
+![Screenshot](docs/screenshot.jpg)
+
+A fictional demo site (Mango Walk Guesthouse in Treasure Beach) is included at `/demo-site/`, already wired up with the bubble, so visitors can try it without a website of their own.
+
+## How it works
+
+1. **Reading the site** (`lib/crawl.js`): starts at the address given, follows links on the same site, breadth first, up to `MAX_PAGES`. It reads HTML and plain text only, respects robots.txt, skips images, PDFs and scripts, and strips menus, scripts and styles so only readable text is kept (the home page keeps its header and footer, where contact details usually are).
+2. **Safety**: only http and https on normal ports; usernames and passwords in the URL are refused; every host is looked up first and private, loopback and cloud-metadata addresses are refused, again on each redirect; pages are capped at 2 MB and 10 seconds. This stops the builder from being used to reach internal services.
+3. **Indexing**: text is split into overlapping pieces and searched with BM25 keyword ranking (no vector database needed, the same approach as the docs chat app).
+4. **Profile**: one structured-output call writes the business name, a summary, a greeting, four starter questions, the contact details as printed, questions the site doesn't answer, and a brand colour.
+5. **Answers**: each question pulls the six best pieces, Claude answers only from them with [1] style citations, and the reply lists the pages it used. Site text and visitor messages are treated as data, so instructions hidden in a page are ignored.
+
+Sites that only show their text after JavaScript runs (some app-style sites) may come back thin; the builder reports how many pages it could read.
+
+## Put it on a website
+
+```html
+<script src="https://YOUR-APP.vercel.app/widget.js" data-bot="BOT_ID" defer></script>
+```
+
+Add `data-open="true"` to start with the chat open. Set `ALLOWED_ORIGINS` to the client's domains so only their site can use the bot.
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env   # then add your ANTHROPIC_API_KEY
+export $(grep -v '^#' .env | xargs)
+npm start
+```
+
+Open http://localhost:3011 and press "Try the demo guesthouse site". To crawl a site running on your own machine, set `ALLOW_PRIVATE_URLS=1` (local testing only, never in production).
+
+## Settings
+
+See `.env.example`. `ANTHROPIC_API_KEY` and `DATABASE_URL` are required. `MAX_PAGES` (default 12, up to 30) and `ALLOWED_ORIGINS` are optional.
+
+## API
+
+- `GET /api/meta`
+- `POST /api/bots` {url}, `POST /api/bots/demo`
+- `GET /api/bots`, `GET /api/bots/:id`, `PUT /api/bots/:id` {settings: title, greeting, color, starters}, `DELETE /api/bots/:id`
+- `GET /api/widget/:id` and `POST /api/widget/:id/chat` {messages}: public, with CORS, used by the widget
+- `GET /widget.js`, `GET /demo-site/`
+- `GET /health`
+
+## Deploy
+
+Import this repository into Vercel as a new project and leave **Root Directory** empty. Add `ANTHROPIC_API_KEY` (your Claude key) and `DATABASE_URL` (a Neon pooled connection string), then deploy. The app creates its own tables on the first visit. Optional: `CLAUDE_MODEL`, `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MIN`.
+
+## Rebuild or extend it with Claude Code
+
+`CLAUDE_CODE_PROMPT.md` has the prompt that describes this app, ready to paste into Claude Code.
+
+## Built with
+
+| | |
+|---|---|
+| **Languages** | JavaScript, HTML, CSS, SQL |
+| **Tools** | Node.js 24, Express 5, Anthropic SDK (Claude API), Neon Postgres (pg), Vercel Functions, same-site crawler with SSRF protection and robots.txt, BM25 search, embeddable widget script |
+| **Architecture** | Paste a URL → same-site crawler (robots.txt rules, private-address block, size and time limits) → pages split and indexed with BM25 → Claude answers with sources → Neon Postgres → one-line embed widget |

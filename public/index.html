@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Website Chatbot Builder · Tajé Thomas AI Portfolio</title>
+  <meta name="theme-color" content="#0a0e1c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav">
+      <a class="brand" href="/"><span class="mark">T</span><span>Tajé Thomas <b>AI Portfolio</b></span></a>
+      <div class="nav-right"><span class="live-pill"><i></i>Live demo</span><span class="by">Powered by Claude</span></div>
+    </nav>
+    <div class="hero-inner">
+      <div>
+        <span class="eyebrow">11 · Websites</span>
+        <h1>Website Chatbot <span class="grad">Builder</span></h1>
+        <p class="lead">Paste a website address. Claude reads the site, sets up a chat assistant that answers visitors from the site's own pages with sources, and gives you one line of code to put it on the website.</p>
+        <ul class="hero-points"><li>Reads up to 12 pages</li><li>Answers with sources</li><li>Says "I don't know"</li><li>One-line embed</li></ul>
+      </div>
+      <form class="builder" id="buildForm">
+        <label for="url">Website address</label>
+        <div class="url-row">
+          <input id="url" placeholder="yourbusiness.com" autocomplete="url" inputmode="url" maxlength="300" />
+          <button class="btn" type="submit" id="build">Build chatbot</button>
+        </div>
+        <button class="linkish" type="button" id="demo">No site handy? Try the demo guesthouse site →</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="page grid">
+    <aside class="side">
+      <section class="card panel">
+        <h2 class="section-title">Your chatbots</h2>
+        <ul class="bots" id="bots"><li class="skeleton" style="height:56px"></li><li class="skeleton" style="height:56px"></li></ul>
+      </section>
+    </aside>
+
+    <section class="work" id="work">
+      <section class="card empty">
+        <div class="empty-state big">
+          <div class="icon">✦</div>
+          <strong>No chatbot selected</strong>
+          <span>Build one from a website above, or try the demo guesthouse site.</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span><span class="mark sm">T</span>Built by <strong>Tajé Thomas</strong> · AI automation portfolio</span><span>Powered by Claude · All demo data is fictional</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>
