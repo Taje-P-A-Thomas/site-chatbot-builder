@@ -61,3 +61,4 @@
 .steps li { display: flex; gap: 10px; align-items: center; color: var(--ink-3); }
 .steps li.on { color: var(--ink); font-weight: 600; }
 .steps li.done { color: var(--ok); }
+@media (max-width: 520px) { .url-row { flex-wrap: wrap; } .url-row input { flex-basis: 100%; } .url-row .btn { flex: 1; } }

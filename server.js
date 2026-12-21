@@ -173,6 +173,7 @@ app.use('/api/widget', (req, res, next) => {
   next();
 });
 app.use(express.static(path.join(__dirname, 'public'))); // local only: on Vercel, public/ is served by the CDN
+app.get('/api/ai-status', (req, res) => res.json({ ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
 
 // The fictional demo website (Mango Walk Guesthouse) with the chat bubble on it.
 app.get(['/demo-site', '/demo-site/', '/demo-site/:file'], (req, res) => {
