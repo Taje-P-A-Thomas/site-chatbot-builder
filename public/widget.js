@@ -108,7 +108,14 @@
       }
     }
     function add(role, text, sources) {
-      const m = el('div', `sb-m ${role === 'user' ? 'sb-out' : 'sb-in'}`, text);
+      const m = el('div', `sb-m ${role === 'user' ? 'sb-out' : 'sb-in'}`, role === 'user' ? text : '');
+      if (role !== 'user') {
+        // Show **bold** as bold without ever inserting HTML from the answer.
+        String(text || '').split(/(\*\*[^*\n]+\*\*)/).forEach((part) => {
+          if (/^\*\*[^*\n]+\*\*$/.test(part)) m.append(el('strong', '', part.slice(2, -2)));
+          else if (part) m.append(document.createTextNode(part));
+        });
+      }
       if (sources && sources.length) {
         const s = el('div', 'sb-src');
         sources.forEach((src) => {

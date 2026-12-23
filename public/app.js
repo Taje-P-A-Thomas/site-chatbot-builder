@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+const fmt = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>'); // **bold** only, after escaping
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 const safeHref = (u) => { try { const h = new URL(u, location.origin).href; return /^https?:/.test(h) ? h : '#'; } catch { return '#'; } };
@@ -120,7 +121,7 @@ function renderChat() {
   for (const m of chat) {
     html += m.role === 'user'
       ? `<div class="m me" style="background:${esc(s.color)}">${esc(m.content)}</div>`
-      : `<div class="m bot">${esc(m.content)}${m.sources?.length ? `<div class="srcs">${m.sources.map((x) => `<a href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">[${x.n}] ${esc(x.title)}</a>`).join('')}</div>` : ''}</div>`;
+      : `<div class="m bot">${fmt(m.content)}${m.sources?.length ? `<div class="srcs">${m.sources.map((x) => `<a href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">[${x.n}] ${esc(x.title)}</a>`).join('')}</div>` : ''}</div>`;
   }
   if (busy) html += '<div class="muted small">Typing…</div>';
   $('pBody').innerHTML = html;
