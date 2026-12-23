@@ -14,7 +14,13 @@
   let history = [];
   try { history = JSON.parse(sessionStorage.getItem(key) || '[]').slice(-20); } catch (e) { history = []; }
 
-  fetch(`${base}/api/widget/${botId}`).then((r) => (r.ok ? r.json() : Promise.reject(r))).then(({ bot }) => mount(bot)).catch(() => {});
+  // If the bot's settings can't be loaded (network hiccup, server busy), still show the bubble with
+  // plain defaults: questions go to the same bot, and any error shows inside the chat.
+  const fallback = { title: 'Ask us a question', greeting: 'Hi! Ask me anything about this website.', starters: [], color: '#65a30d' };
+  fetch(`${base}/api/widget/${botId}`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+    .then((d) => (d && d.bot ? d.bot : fallback), () => fallback)
+    .then((bot) => mount({ ...fallback, ...bot, starters: Array.isArray(bot.starters) ? bot.starters : [] }));
 
   function mount(bot) {
     const c = /^#[0-9a-f]{6}$/i.test(bot.color) ? bot.color : '#65a30d';

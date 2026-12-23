@@ -101,7 +101,7 @@ function open(b) {
       const { bot: nb } = await api(`/api/bots/${b.id}`, { method: 'PUT', body: JSON.stringify({ settings: { title: $('sTitle').value, color: $('sColor').value, greeting: $('sGreet').value, starters: $('sStart').value.split('\n') } }) });
       const keep = chat;
       open(nb); chat = keep; renderChat(); loadBots();
-    } catch (err) { alert(err.message); }
+    } catch (err) { if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad'); else alert(err.message); }
   };
   $('delBot').onclick = async () => {
     if (!confirm('Delete this chatbot? Websites using its code will stop showing the bubble.')) return;
@@ -134,11 +134,13 @@ async function ask(q) {
   chat.push({ role: 'user', content: q });
   renderChat();
   try {
-    const data = await api(`/api/widget/${bot.id}/chat`, { method: 'POST', body: JSON.stringify({ messages: chat.map(({ role, content }) => ({ role, content })) }) });
+    // Failed turns stay on screen but are never sent back to the server as conversation.
+    const history = chat.filter((m) => !m.failed).map(({ role, content }) => ({ role, content }));
+    const data = await api(`/api/widget/${bot.id}/chat`, { method: 'POST', body: JSON.stringify({ messages: history }) });
     chat.push({ role: 'assistant', content: data.answer, sources: data.sources });
   } catch (e) {
-    chat.pop();
-    chat.push({ role: 'assistant', content: `⚠️ ${e.message}` });
+    chat[chat.length - 1].failed = true; // the question that failed
+    chat.push({ role: 'assistant', content: `⚠️ ${e.message}`, failed: true });
   } finally { busy = false; renderChat(); }
 }
 
@@ -155,6 +157,6 @@ async function loadBots() {
 $('bots').addEventListener('click', async (e) => {
   const li = e.target.closest('li[data-id]');
   if (!li) return;
-  try { open((await api(`/api/bots/${encodeURIComponent(li.dataset.id)}`)).bot); loadBots(); } catch (err) { alert(err.message); }
+  try { open((await api(`/api/bots/${encodeURIComponent(li.dataset.id)}`)).bot); loadBots(); } catch (err) { if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad'); else alert(err.message); }
 });
 loadBots();
