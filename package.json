@@ -1,5 +1,5 @@
 {
-  "name": "taje-site-chatbot-builder",
+  "name": "site-chatbot-builder",
   "version": "1.0.0",
   "private": true,
   "description": "AI website chatbot builder: paste a site address, Claude reads the site and you get a chat widget trained on it with an embed snippet",
