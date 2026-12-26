@@ -79,7 +79,9 @@ function open(b) {
         <div class="field"><label for="sColor">Colour</label><input type="color" id="sColor" value="${esc(s.color)}" /></div>
         <div class="field span2"><label for="sGreet">Greeting</label><textarea id="sGreet" rows="2" maxlength="300">${esc(s.greeting)}</textarea></div>
         <div class="field span2"><label for="sStart">Starter questions (one per line)</label><textarea id="sStart" rows="4">${esc(s.starters.join('\n'))}</textarea></div>
-        <div class="span2 row"><button class="btn small" type="submit">Save changes</button><button class="btn small ghost" type="button" id="delBot">Delete bot</button></div>
+        ${b.demo
+          ? '<div class="span2 row"><button class="btn small" type="submit">Preview changes</button></div><p class="span2 muted small" style="margin:0">This demo bot is shared with every visitor, so changes show in the preview only and aren\'t saved. Build a bot from your own website to save settings or delete it.</p>'
+          : '<div class="span2 row"><button class="btn small" type="submit">Save changes</button><button class="btn small ghost" type="button" id="delBot">Delete bot</button></div>'}
       </form>
       <div class="embed">
         <h3 class="section-title">Put it on your website</h3>
@@ -98,13 +100,22 @@ function open(b) {
   $('copySnip').onclick = () => navigator.clipboard.writeText(snippet).then(() => { $('copySnip').textContent = 'Copied ✓'; });
   $('settings').onsubmit = async (e) => {
     e.preventDefault();
+    if (b.demo) {
+      // Shared demo: try the settings in the preview without saving them for everyone.
+      const starters = $('sStart').value.split('\n').map((q) => q.trim()).filter(Boolean).slice(0, 4);
+      const preview = { ...b, settings: { ...b.settings, title: $('sTitle').value.trim() || b.settings.title, color: $('sColor').value, greeting: $('sGreet').value.trim() || b.settings.greeting, starters } };
+      const keep = chat;
+      open(preview); chat = keep; renderChat();
+      if (window.uiToast) window.uiToast('Preview updated. Demo settings aren\'t saved.');
+      return;
+    }
     try {
       const { bot: nb } = await api(`/api/bots/${b.id}`, { method: 'PUT', body: JSON.stringify({ settings: { title: $('sTitle').value, color: $('sColor').value, greeting: $('sGreet').value, starters: $('sStart').value.split('\n') } }) });
       const keep = chat;
       open(nb); chat = keep; renderChat(); loadBots();
     } catch (err) { if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad'); else alert(err.message); }
   };
-  $('delBot').onclick = async () => {
+  if ($('delBot')) $('delBot').onclick = async () => {
     if (!confirm('Delete this chatbot? Websites using its code will stop showing the bubble.')) return;
     await api(`/api/bots/${b.id}`, { method: 'DELETE' }).catch(() => {});
     bot = null;

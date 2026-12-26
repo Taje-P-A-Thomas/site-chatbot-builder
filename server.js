@@ -215,9 +215,14 @@ app.get('/api/bots/:id', (req, res) => {
   const b = find(req.params.id);
   return b ? res.json({ bot: summary(b) }) : res.status(404).json({ error: 'Bot not found.' });
 });
+// The demo guesthouse bot is shared by every visitor, so nobody can change or delete it.
+const DEMO_LOCKED = 'The demo chatbot is shared with every visitor, so it can\'t be changed or deleted. Build one from your own website to customise it.';
+const isDemoBot = (b) => Boolean(b && (b.demo || b.id === 'demo'));
+
 app.put('/api/bots/:id', (req, res) => {
   const b = find(req.params.id);
   if (!b) return res.status(404).json({ error: 'Bot not found.' });
+  if (isDemoBot(b)) return res.status(403).json({ error: DEMO_LOCKED });
   const s = req.body?.settings || {};
   if (s.title !== undefined) b.settings.title = clean(s.title, 80) || b.profile.name;
   if (s.greeting !== undefined) b.settings.greeting = clean(s.greeting, 300) || b.settings.greeting;
@@ -229,6 +234,7 @@ app.put('/api/bots/:id', (req, res) => {
 app.delete('/api/bots/:id', (req, res) => {
   const i = db.data.bots.findIndex((b) => b.id === req.params.id);
   if (i === -1) return res.status(404).json({ error: 'Bot not found.' });
+  if (isDemoBot(db.data.bots[i])) return res.status(403).json({ error: DEMO_LOCKED });
   db.data.bots.splice(i, 1);
   db.deleteItem('chunks', req.params.id);
   res.json({ ok: true });
