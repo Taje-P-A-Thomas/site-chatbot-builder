@@ -35,18 +35,19 @@
     .sb-x{margin-left:auto;background:rgba(255,255,255,.18);border:0;color:#fff;width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:14px}
     .sb-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#f6f7fa}
     .sb-m{max-width:86%;padding:9px 12px;border-radius:15px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+    .sb-md{white-space:normal}.sb-md p{margin:0 0 6px}.sb-md p:last-child,.sb-md ul:last-child,.sb-md ol:last-child{margin-bottom:0}.sb-md ul,.sb-md ol{margin:2px 0 6px;padding-left:20px}.sb-md li{margin:2px 0}
     .sb-in{background:#fff;border:1px solid #e6e8ef;align-self:flex-start;border-bottom-left-radius:4px}
     .sb-out{background:${c};color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
     .sb-src{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
     .sb-src a{font-size:11.5px;color:${c};background:${c}14;border-radius:999px;padding:2px 8px;text-decoration:none}
     .sb-starters{display:flex;flex-wrap:wrap;gap:6px}
     .sb-starters button{border:1px solid ${c}55;background:#fff;color:#0f1424;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer}
-    .sb-dots{align-self:flex-start;color:#7a8397;font-size:13px;padding:6px 4px}
+    .sb-dots{align-self:flex-start;color:#5f6880;font-size:13px;padding:6px 4px}
     .sb-form{display:flex;gap:8px;padding:10px;border-top:1px solid #eef0f5;background:#fff}
     .sb-form input{flex:1;border:1px solid #e6e8ef;border-radius:999px;padding:10px 14px;font-size:14px;outline:none}
     .sb-form input:focus{border-color:${c}}
     .sb-form button{border:0;background:${c};color:#fff;border-radius:999px;padding:0 16px;font-weight:600;cursor:pointer}
-    .sb-foot{font-size:10.5px;color:#9aa1b2;text-align:center;padding:0 0 8px;background:#fff}`;
+    .sb-foot{font-size:10.5px;color:#5f6880;text-align:center;padding:0 0 8px;background:#fff}`;
     const style = document.createElement('style');
     style.textContent = css;
     document.head.appendChild(style);
@@ -107,15 +108,36 @@
         try { sessionStorage.setItem(key, JSON.stringify(history.slice(-20))); } catch (e) { /* private mode */ }
       }
     }
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Answers can use simple markdown: **bold**, "- " or "1. " lists, blank lines between paragraphs.
+    // Everything is escaped first and only fixed tags are added, so no HTML from an answer ever runs.
+    const mdInline = (s) => s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+    const md = (src) => {
+      let out = ''; let list = null; let para = [];
+      const flush = () => { if (para.length) { out += `<p>${para.map(mdInline).join('<br>')}</p>`; para = []; } };
+      const close = () => { if (list) { out += `</${list}>`; list = null; } };
+      for (const raw of esc(src ?? '').replace(/\r/g, '').split('\n')) {
+        const line = raw.trim();
+        const m = line.match(/^(?:([-*•])|(\d{1,2})[.)])\s+(.+)$/);
+        if (m) {
+          flush();
+          const tag = m[1] ? 'ul' : 'ol';
+          if (list !== tag) { close(); out += `<${tag}>`; list = tag; }
+          out += `<li>${mdInline(m[3])}</li>`;
+          continue;
+        }
+        close();
+        if (!line) { flush(); continue; }
+        const h = line.match(/^#{1,6}\s+(.+)$/);
+        para.push(h ? `**${h[1].replace(/\*\*/g, '')}**` : line);
+      }
+      flush(); close();
+      return out;
+    };
+
     function add(role, text, sources) {
       const m = el('div', `sb-m ${role === 'user' ? 'sb-out' : 'sb-in'}`, role === 'user' ? text : '');
-      if (role !== 'user') {
-        // Show **bold** as bold without ever inserting HTML from the answer.
-        String(text || '').split(/(\*\*[^*\n]+\*\*)/).forEach((part) => {
-          if (/^\*\*[^*\n]+\*\*$/.test(part)) m.append(el('strong', '', part.slice(2, -2)));
-          else if (part) m.append(document.createTextNode(part));
-        });
-      }
+      if (role !== 'user') { m.classList.add('sb-md'); m.innerHTML = md(text); } // escaped first, fixed tags only
       if (sources && sources.length) {
         const s = el('div', 'sb-src');
         sources.forEach((src) => {

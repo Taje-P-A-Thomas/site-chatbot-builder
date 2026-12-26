@@ -21,6 +21,7 @@ A fictional demo site (Mango Walk Guesthouse in Treasure Beach) is included at `
 5. **Answers**: each question pulls the six best pieces, Claude answers only from them with [1] style citations, and the reply lists the pages it used. Site text and visitor messages are treated as data, so instructions hidden in a page are ignored.
 
 Sites that only show their text after JavaScript runs (some app-style sites) may come back thin; the builder reports how many pages it could read.
+- Bot answers show bullet lists and bold properly, built safely (escaped first, fixed tags only).
 
 ## Put it on a website
 

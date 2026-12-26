@@ -1,6 +1,32 @@
 const $ = (id) => document.getElementById(id);
-const fmt = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>'); // **bold** only, after escaping
+const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Answers can use simple markdown: **bold**, "- " or "1. " lists, blank lines between paragraphs.
+// Everything is escaped first and only fixed tags are added, so no HTML from an answer ever runs.
+const mdInline = (s) => s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+const md = (src) => {
+  let out = ''; let list = null; let para = [];
+  const flush = () => { if (para.length) { out += `<p>${para.map(mdInline).join('<br>')}</p>`; para = []; } };
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  for (const raw of esc(src ?? '').replace(/\r/g, '').split('\n')) {
+    const line = raw.trim();
+    const m = line.match(/^(?:([-*•])|(\d{1,2})[.)])\s+(.+)$/);
+    if (m) {
+      flush();
+      const tag = m[1] ? 'ul' : 'ol';
+      if (list !== tag) { close(); out += `<${tag}>`; list = tag; }
+      out += `<li>${mdInline(m[3])}</li>`;
+      continue;
+    }
+    close();
+    if (!line) { flush(); continue; }
+    const h = line.match(/^#{1,6}\s+(.+)$/);
+    para.push(h ? `**${h[1].replace(/\*\*/g, '')}**` : line);
+  }
+  flush(); close();
+  return out;
+};
+const fmt = md;
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 const safeHref = (u) => { try { const h = new URL(u, location.origin).href; return /^https?:/.test(h) ? h : '#'; } catch { return '#'; } };
 
@@ -132,7 +158,7 @@ function renderChat() {
   for (const m of chat) {
     html += m.role === 'user'
       ? `<div class="m me" style="background:${esc(s.color)}">${esc(m.content)}</div>`
-      : `<div class="m bot">${fmt(m.content)}${m.sources?.length ? `<div class="srcs">${m.sources.map((x) => `<a href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">[${x.n}] ${esc(x.title)}</a>`).join('')}</div>` : ''}</div>`;
+      : `<div class="m bot md">${fmt(m.content)}${m.sources?.length ? `<div class="srcs">${m.sources.map((x) => `<a href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">[${x.n}] ${esc(x.title)}</a>`).join('')}</div>` : ''}</div>`;
   }
   if (busy) html += '<div class="muted small">Typing…</div>';
   $('pBody').innerHTML = html;
@@ -162,7 +188,7 @@ async function loadBots() {
     const { bots } = await api('/api/bots');
     $('bots').innerHTML = bots.length ? bots.map((b) => `<li data-id="${esc(b.id)}" class="${bot?.id === b.id ? 'active' : ''}">
       <span class="n"><i class="dot" style="background:${esc(b.settings.color)}"></i>${esc(b.profile.name)}</span>
-      <span class="muted small">${b.pages.length} pages · ${b.chats} questions · ${ago(b.createdAt)}</span></li>`).join('')
+      <span class="muted small">${plural(b.pages.length, "page")} · ${plural(b.chats, "question")} · ${ago(b.createdAt)}</span></li>`).join('')
       : '<li class="empty-state small"><span>Chatbots you build show up here.</span></li>';
   } catch (e) { $('bots').innerHTML = `<li class="error-banner">⚠️ ${esc(e.message)}</li>`; }
 }
