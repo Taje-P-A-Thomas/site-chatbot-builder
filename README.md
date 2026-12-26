@@ -1,5 +1,7 @@
 # AI Website Chatbot Builder
 
+![CI](https://github.com/Taje-P-A-Thomas/site-chatbot-builder/actions/workflows/ci.yml/badge.svg)
+
 Paste a website address and get a chat assistant for it. The server reads up to 12 pages of the site, Claude writes the bot's greeting and starter questions, and the bot answers visitors' questions from the site's own text, citing the pages it used. When the site doesn't cover something, it says so and points people to the business's contact details instead of guessing. One script tag puts the bubble on any website.
 
 Part of Tajé Thomas's AI portfolio. Powered by Claude.
@@ -80,3 +82,8 @@ Import this repository into Vercel as a new project and leave **Root Directory**
 | **Languages** | JavaScript, HTML, CSS, SQL |
 | **Tools** | Node.js 24, Express 5, Anthropic SDK (Claude API), Neon Postgres (pg), Vercel Functions, same-site crawler with SSRF protection and robots.txt, BM25 search, embeddable widget script |
 | **Architecture** | Paste a URL → same-site crawler (robots.txt rules, private-address block, size and time limits) → pages split and indexed with BM25 → Claude answers with sources → Neon Postgres → one-line embed widget |
+
+## Checks
+
+- `npm run lint` and `npm run format:check`: ESLint and Prettier
+- `npm test`: unit tests, plus the end-to-end smoke test when `TEST_DATABASE_URL` points at an empty Postgres database (CI runs it on Postgres 16)
