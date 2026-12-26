@@ -12,14 +12,26 @@
   const botId = encodeURIComponent(script.dataset.bot || '');
   const key = `sitebot-${botId}`;
   let history = [];
-  try { history = JSON.parse(sessionStorage.getItem(key) || '[]').slice(-20); } catch (e) { history = []; }
+  try {
+    history = JSON.parse(sessionStorage.getItem(key) || '[]').slice(-20);
+  } catch (e) {
+    history = [];
+  }
 
   // If the bot's settings can't be loaded (network hiccup, server busy), still show the bubble with
   // plain defaults: questions go to the same bot, and any error shows inside the chat.
-  const fallback = { title: 'Ask us a question', greeting: 'Hi! Ask me anything about this website.', starters: [], color: '#65a30d' };
+  const fallback = {
+    title: 'Ask us a question',
+    greeting: 'Hi! Ask me anything about this website.',
+    starters: [],
+    color: '#65a30d',
+  };
   fetch(`${base}/api/widget/${botId}`)
     .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-    .then((d) => (d && d.bot ? d.bot : fallback), () => fallback)
+    .then(
+      (d) => (d && d.bot ? d.bot : fallback),
+      () => fallback,
+    )
     .then((bot) => mount({ ...fallback, ...bot, starters: Array.isArray(bot.starters) ? bot.starters : [] }));
 
   function mount(bot) {
@@ -70,7 +82,10 @@
     panel.append(head, body, form, el('div', 'sb-foot', 'AI assistant · may make mistakes'));
     document.body.append(panel, btn);
 
-    const toggle = (open) => { panel.classList.toggle('open', open); if (open) setTimeout(() => input.focus(), 50); };
+    const toggle = (open) => {
+      panel.classList.toggle('open', open);
+      if (open) setTimeout(() => input.focus(), 50);
+    };
     btn.onclick = () => toggle(!panel.classList.contains('open'));
     x.onclick = () => toggle(false);
 
@@ -78,12 +93,27 @@
     history.forEach((m) => add(m.role, m.content, m.sources));
     if (!history.length && bot.starters.length) {
       const s = el('div', 'sb-starters');
-      bot.starters.forEach((q) => { const b = el('button', '', q); b.type = 'button'; b.onclick = () => { s.remove(); send(q); }; s.append(b); });
+      bot.starters.forEach((q) => {
+        const b = el('button', '', q);
+        b.type = 'button';
+        b.onclick = () => {
+          s.remove();
+          send(q);
+        };
+        s.append(b);
+      });
       body.append(s);
     }
     if (script.dataset.open === 'true') toggle(true);
 
-    form.onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); if (q) { input.value = ''; send(q); } };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (q) {
+        input.value = '';
+        send(q);
+      }
+    };
     let busy = false;
     async function send(q) {
       if (busy) return;
@@ -94,7 +124,11 @@
       body.append(dots);
       body.scrollTop = body.scrollHeight;
       try {
-        const r = await fetch(`${base}/api/widget/${botId}/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }) });
+        const r = await fetch(`${base}/api/widget/${botId}/chat`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
+        });
         const data = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(data.error || 'Something went wrong.');
         history.push({ role: 'assistant', content: data.answer, sources: data.sources });
@@ -105,47 +139,89 @@
       } finally {
         dots.remove();
         busy = false;
-        try { sessionStorage.setItem(key, JSON.stringify(history.slice(-20))); } catch (e) { /* private mode */ }
+        try {
+          sessionStorage.setItem(key, JSON.stringify(history.slice(-20)));
+        } catch (e) {
+          /* private mode */
+        }
       }
     }
-    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = (s) =>
+      String(s).replace(
+        /[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      );
     // Answers can use simple markdown: **bold**, "- " or "1. " lists, blank lines between paragraphs.
     // Everything is escaped first and only fixed tags are added, so no HTML from an answer ever runs.
-    const mdInline = (s) => s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+    const mdInline = (s) =>
+      s
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
     const md = (src) => {
-      let out = ''; let list = null; let para = [];
-      const flush = () => { if (para.length) { out += `<p>${para.map(mdInline).join('<br>')}</p>`; para = []; } };
-      const close = () => { if (list) { out += `</${list}>`; list = null; } };
-      for (const raw of esc(src ?? '').replace(/\r/g, '').split('\n')) {
+      let out = '';
+      let list = null;
+      let para = [];
+      const flush = () => {
+        if (para.length) {
+          out += `<p>${para.map(mdInline).join('<br>')}</p>`;
+          para = [];
+        }
+      };
+      const close = () => {
+        if (list) {
+          out += `</${list}>`;
+          list = null;
+        }
+      };
+      for (const raw of esc(src ?? '')
+        .replace(/\r/g, '')
+        .split('\n')) {
         const line = raw.trim();
         const m = line.match(/^(?:([-*•])|(\d{1,2})[.)])\s+(.+)$/);
         if (m) {
           flush();
           const tag = m[1] ? 'ul' : 'ol';
-          if (list !== tag) { close(); out += `<${tag}>`; list = tag; }
+          if (list !== tag) {
+            close();
+            out += `<${tag}>`;
+            list = tag;
+          }
           out += `<li>${mdInline(m[3])}</li>`;
           continue;
         }
         close();
-        if (!line) { flush(); continue; }
+        if (!line) {
+          flush();
+          continue;
+        }
         const h = line.match(/^#{1,6}\s+(.+)$/);
         para.push(h ? `**${h[1].replace(/\*\*/g, '')}**` : line);
       }
-      flush(); close();
+      flush();
+      close();
       return out;
     };
 
     function add(role, text, sources) {
       const m = el('div', `sb-m ${role === 'user' ? 'sb-out' : 'sb-in'}`, role === 'user' ? text : '');
-      if (role !== 'user') { m.classList.add('sb-md'); m.innerHTML = md(text); } // escaped first, fixed tags only
+      if (role !== 'user') {
+        m.classList.add('sb-md');
+        m.innerHTML = md(text);
+      } // escaped first, fixed tags only
       if (sources && sources.length) {
         const s = el('div', 'sb-src');
         sources.forEach((src) => {
           let href;
-          try { href = new URL(src.url, base).href; } catch (e) { return; }
+          try {
+            href = new URL(src.url, base).href;
+          } catch (e) {
+            return;
+          }
           if (!/^https?:/.test(href)) return;
           const a = el('a', '', `[${src.n}] ${src.title}`);
-          a.href = href; a.target = '_blank'; a.rel = 'noopener';
+          a.href = href;
+          a.target = '_blank';
+          a.rel = 'noopener';
           s.append(a);
         });
         m.append(s);
@@ -154,5 +230,10 @@
       body.scrollTop = body.scrollHeight;
     }
   }
-  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-}());
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+})();

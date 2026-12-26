@@ -1,34 +1,79 @@
 const $ = (id) => document.getElementById(id);
-const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
+const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
 // Answers can use simple markdown: **bold**, "- " or "1. " lists, blank lines between paragraphs.
 // Everything is escaped first and only fixed tags are added, so no HTML from an answer ever runs.
-const mdInline = (s) => s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+const mdInline = (s) =>
+  s
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
 const md = (src) => {
-  let out = ''; let list = null; let para = [];
-  const flush = () => { if (para.length) { out += `<p>${para.map(mdInline).join('<br>')}</p>`; para = []; } };
-  const close = () => { if (list) { out += `</${list}>`; list = null; } };
-  for (const raw of esc(src ?? '').replace(/\r/g, '').split('\n')) {
+  let out = '';
+  let list = null;
+  let para = [];
+  const flush = () => {
+    if (para.length) {
+      out += `<p>${para.map(mdInline).join('<br>')}</p>`;
+      para = [];
+    }
+  };
+  const close = () => {
+    if (list) {
+      out += `</${list}>`;
+      list = null;
+    }
+  };
+  for (const raw of esc(src ?? '')
+    .replace(/\r/g, '')
+    .split('\n')) {
     const line = raw.trim();
     const m = line.match(/^(?:([-*•])|(\d{1,2})[.)])\s+(.+)$/);
     if (m) {
       flush();
       const tag = m[1] ? 'ul' : 'ol';
-      if (list !== tag) { close(); out += `<${tag}>`; list = tag; }
+      if (list !== tag) {
+        close();
+        out += `<${tag}>`;
+        list = tag;
+      }
       out += `<li>${mdInline(m[3])}</li>`;
       continue;
     }
     close();
-    if (!line) { flush(); continue; }
+    if (!line) {
+      flush();
+      continue;
+    }
     const h = line.match(/^#{1,6}\s+(.+)$/);
     para.push(h ? `**${h[1].replace(/\*\*/g, '')}**` : line);
   }
-  flush(); close();
+  flush();
+  close();
   return out;
 };
 const fmt = md;
-const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
-const safeHref = (u) => { try { const h = new URL(u, location.origin).href; return /^https?:/.test(h) ? h : '#'; } catch { return '#'; } };
+const ago = (iso) => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1
+    ? 'just now'
+    : m < 60
+      ? `${m}m ago`
+      : m < 1440
+        ? `${Math.round(m / 60)}h ago`
+        : `${Math.round(m / 1440)}d ago`;
+};
+const safeHref = (u) => {
+  try {
+    const h = new URL(u, location.origin).href;
+    return /^https?:/.test(h) ? h : '#';
+  } catch {
+    return '#';
+  }
+};
 
 let bot = null;
 let chat = [];
@@ -42,9 +87,15 @@ async function api(url, o = {}) {
 }
 
 // ---------- Build ----------
-const STEPS = ['Checking the address', 'Reading pages on the site', 'Splitting the text into searchable pieces', 'Writing the bot\'s greeting and starter questions'];
+const STEPS = [
+  'Checking the address',
+  'Reading pages on the site',
+  'Splitting the text into searchable pieces',
+  "Writing the bot's greeting and starter questions",
+];
 function showBuilding(label) {
-  $('work').innerHTML = `<section class="card building"><div class="msg"><span class="spinner dark"></span> <b>Building a chatbot for ${esc(label)}</b></div>
+  $('work').innerHTML =
+    `<section class="card building"><div class="msg"><span class="spinner dark"></span> <b>Building a chatbot for ${esc(label)}</b></div>
     <ul class="steps" id="steps">${STEPS.map((s, i) => `<li data-i="${i}">○ ${esc(s)}</li>`).join('')}</ul>
     <p class="muted small">Reading a site takes 20 to 40 seconds.</p></section>`;
   let i = 0;
@@ -66,14 +117,26 @@ async function build(url, label) {
   $('build').disabled = true;
   const timer = showBuilding(label);
   try {
-    const data = await api(url ? '/api/bots' : '/api/bots/demo', { method: 'POST', body: JSON.stringify(url ? { url } : {}) });
+    const data = await api(url ? '/api/bots' : '/api/bots/demo', {
+      method: 'POST',
+      body: JSON.stringify(url ? { url } : {}),
+    });
     open(data.bot);
     loadBots();
   } catch (e) {
-    $('work').innerHTML = `<section class="card building"><div class="error-banner">⚠️ ${esc(e.message)}</div></section>`;
-  } finally { clearInterval(timer); busy = false; $('build').disabled = false; }
+    $('work').innerHTML =
+      `<section class="card building"><div class="error-banner">⚠️ ${esc(e.message)}</div></section>`;
+  } finally {
+    clearInterval(timer);
+    busy = false;
+    $('build').disabled = false;
+  }
 }
-$('buildForm').addEventListener('submit', (e) => { e.preventDefault(); const u = $('url').value.trim(); if (u) build(u, u); });
+$('buildForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const u = $('url').value.trim();
+  if (u) build(u, u);
+});
 $('demo').addEventListener('click', () => build(null, 'the demo guesthouse site'));
 
 // ---------- Bot view ----------
@@ -105,9 +168,11 @@ function open(b) {
         <div class="field"><label for="sColor">Colour</label><input type="color" id="sColor" value="${esc(s.color)}" /></div>
         <div class="field span2"><label for="sGreet">Greeting</label><textarea id="sGreet" rows="2" maxlength="300">${esc(s.greeting)}</textarea></div>
         <div class="field span2"><label for="sStart">Starter questions (one per line)</label><textarea id="sStart" rows="4">${esc(s.starters.join('\n'))}</textarea></div>
-        ${b.demo
-          ? '<div class="span2 row"><button class="btn small" type="submit">Preview changes</button></div><p class="span2 muted small" style="margin:0">This demo bot is shared with every visitor, so changes show in the preview only and aren\'t saved. Build a bot from your own website to save settings or delete it.</p>'
-          : '<div class="span2 row"><button class="btn small" type="submit">Save changes</button><button class="btn small ghost" type="button" id="delBot">Delete bot</button></div>'}
+        ${
+          b.demo
+            ? '<div class="span2 row"><button class="btn small" type="submit">Preview changes</button></div><p class="span2 muted small" style="margin:0">This demo bot is shared with every visitor, so changes show in the preview only and aren\'t saved. Build a bot from your own website to save settings or delete it.</p>'
+            : '<div class="span2 row"><button class="btn small" type="submit">Save changes</button><button class="btn small ghost" type="button" id="delBot">Delete bot</button></div>'
+        }
       </form>
       <div class="embed">
         <h3 class="section-title">Put it on your website</h3>
@@ -123,46 +188,95 @@ function open(b) {
     </section>`;
   renderChat();
 
-  $('copySnip').onclick = () => navigator.clipboard.writeText(snippet).then(() => { $('copySnip').textContent = 'Copied ✓'; });
+  $('copySnip').onclick = () =>
+    navigator.clipboard.writeText(snippet).then(() => {
+      $('copySnip').textContent = 'Copied ✓';
+    });
   $('settings').onsubmit = async (e) => {
     e.preventDefault();
     if (b.demo) {
       // Shared demo: try the settings in the preview without saving them for everyone.
-      const starters = $('sStart').value.split('\n').map((q) => q.trim()).filter(Boolean).slice(0, 4);
-      const preview = { ...b, settings: { ...b.settings, title: $('sTitle').value.trim() || b.settings.title, color: $('sColor').value, greeting: $('sGreet').value.trim() || b.settings.greeting, starters } };
+      const starters = $('sStart')
+        .value.split('\n')
+        .map((q) => q.trim())
+        .filter(Boolean)
+        .slice(0, 4);
+      const preview = {
+        ...b,
+        settings: {
+          ...b.settings,
+          title: $('sTitle').value.trim() || b.settings.title,
+          color: $('sColor').value,
+          greeting: $('sGreet').value.trim() || b.settings.greeting,
+          starters,
+        },
+      };
       const keep = chat;
-      open(preview); chat = keep; renderChat();
-      if (window.uiToast) window.uiToast('Preview updated. Demo settings aren\'t saved.');
+      open(preview);
+      chat = keep;
+      renderChat();
+      if (window.uiToast) window.uiToast("Preview updated. Demo settings aren't saved.");
       return;
     }
     try {
-      const { bot: nb } = await api(`/api/bots/${b.id}`, { method: 'PUT', body: JSON.stringify({ settings: { title: $('sTitle').value, color: $('sColor').value, greeting: $('sGreet').value, starters: $('sStart').value.split('\n') } }) });
+      const { bot: nb } = await api(`/api/bots/${b.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          settings: {
+            title: $('sTitle').value,
+            color: $('sColor').value,
+            greeting: $('sGreet').value,
+            starters: $('sStart').value.split('\n'),
+          },
+        }),
+      });
       const keep = chat;
-      open(nb); chat = keep; renderChat(); loadBots();
-    } catch (err) { if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad'); else alert(err.message); }
+      open(nb);
+      chat = keep;
+      renderChat();
+      loadBots();
+    } catch (err) {
+      if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad');
+      else alert(err.message);
+    }
   };
-  if ($('delBot')) $('delBot').onclick = async () => {
-    if (!confirm('Delete this chatbot? Websites using its code will stop showing the bubble.')) return;
-    await api(`/api/bots/${b.id}`, { method: 'DELETE' }).catch(() => {});
-    bot = null;
-    $('work').innerHTML = '<section class="card empty"><div class="empty-state big"><div class="icon">✦</div><strong>Chatbot deleted</strong></div></section>';
-    loadBots();
+  if ($('delBot'))
+    $('delBot').onclick = async () => {
+      if (!confirm('Delete this chatbot? Websites using its code will stop showing the bubble.')) return;
+      await api(`/api/bots/${b.id}`, { method: 'DELETE' }).catch(() => {});
+      bot = null;
+      $('work').innerHTML =
+        '<section class="card empty"><div class="empty-state big"><div class="icon">✦</div><strong>Chatbot deleted</strong></div></section>';
+      loadBots();
+    };
+  $('pForm').onsubmit = (e) => {
+    e.preventDefault();
+    const q = $('pInput').value.trim();
+    if (q) {
+      $('pInput').value = '';
+      ask(q);
+    }
   };
-  $('pForm').onsubmit = (e) => { e.preventDefault(); const q = $('pInput').value.trim(); if (q) { $('pInput').value = ''; ask(q); } };
 }
 
 function renderChat() {
   const s = bot.settings;
   let html = `<div class="m bot">${esc(s.greeting)}</div>`;
-  if (!chat.length && s.starters.length) html += `<div class="starters">${s.starters.map((q) => `<button type="button">${esc(q)}</button>`).join('')}</div>`;
+  if (!chat.length && s.starters.length)
+    html += `<div class="starters">${s.starters.map((q) => `<button type="button">${esc(q)}</button>`).join('')}</div>`;
   for (const m of chat) {
-    html += m.role === 'user'
-      ? `<div class="m me" style="background:${esc(s.color)}">${esc(m.content)}</div>`
-      : `<div class="m bot md">${fmt(m.content)}${m.sources?.length ? `<div class="srcs">${m.sources.map((x) => `<a href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">[${x.n}] ${esc(x.title)}</a>`).join('')}</div>` : ''}</div>`;
+    html +=
+      m.role === 'user'
+        ? `<div class="m me" style="background:${esc(s.color)}">${esc(m.content)}</div>`
+        : `<div class="m bot md">${fmt(m.content)}${m.sources?.length ? `<div class="srcs">${m.sources.map((x) => `<a href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">[${x.n}] ${esc(x.title)}</a>`).join('')}</div>` : ''}</div>`;
   }
   if (busy) html += '<div class="muted small">Typing…</div>';
   $('pBody').innerHTML = html;
-  $('pBody').querySelectorAll('.starters button').forEach((b) => { b.onclick = () => ask(b.textContent); });
+  $('pBody')
+    .querySelectorAll('.starters button')
+    .forEach((b) => {
+      b.onclick = () => ask(b.textContent);
+    });
   $('pBody').scrollTop = $('pBody').scrollHeight;
 }
 
@@ -174,27 +288,46 @@ async function ask(q) {
   try {
     // Failed turns stay on screen but are never sent back to the server as conversation.
     const history = chat.filter((m) => !m.failed).map(({ role, content }) => ({ role, content }));
-    const data = await api(`/api/widget/${bot.id}/chat`, { method: 'POST', body: JSON.stringify({ messages: history }) });
+    const data = await api(`/api/widget/${bot.id}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ messages: history }),
+    });
     chat.push({ role: 'assistant', content: data.answer, sources: data.sources });
   } catch (e) {
     chat[chat.length - 1].failed = true; // the question that failed
     chat.push({ role: 'assistant', content: `⚠️ ${e.message}`, failed: true });
-  } finally { busy = false; renderChat(); }
+  } finally {
+    busy = false;
+    renderChat();
+  }
 }
 
 // ---------- List ----------
 async function loadBots() {
   try {
     const { bots } = await api('/api/bots');
-    $('bots').innerHTML = bots.length ? bots.map((b) => `<li data-id="${esc(b.id)}" class="${bot?.id === b.id ? 'active' : ''}">
+    $('bots').innerHTML = bots.length
+      ? bots
+          .map(
+            (b) => `<li data-id="${esc(b.id)}" class="${bot?.id === b.id ? 'active' : ''}">
       <span class="n"><i class="dot" style="background:${esc(b.settings.color)}"></i>${esc(b.profile.name)}</span>
-      <span class="muted small">${plural(b.pages.length, "page")} · ${plural(b.chats, "question")} · ${ago(b.createdAt)}</span></li>`).join('')
+      <span class="muted small">${plural(b.pages.length, 'page')} · ${plural(b.chats, 'question')} · ${ago(b.createdAt)}</span></li>`,
+          )
+          .join('')
       : '<li class="empty-state small"><span>Chatbots you build show up here.</span></li>';
-  } catch (e) { $('bots').innerHTML = `<li class="error-banner">⚠️ ${esc(e.message)}</li>`; }
+  } catch (e) {
+    $('bots').innerHTML = `<li class="error-banner">⚠️ ${esc(e.message)}</li>`;
+  }
 }
 $('bots').addEventListener('click', async (e) => {
   const li = e.target.closest('li[data-id]');
   if (!li) return;
-  try { open((await api(`/api/bots/${encodeURIComponent(li.dataset.id)}`)).bot); loadBots(); } catch (err) { if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad'); else alert(err.message); }
+  try {
+    open((await api(`/api/bots/${encodeURIComponent(li.dataset.id)}`)).bot);
+    loadBots();
+  } catch (err) {
+    if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad');
+    else alert(err.message);
+  }
 });
 loadBots();
