@@ -1,25 +1,41 @@
 /**
- * Looks up an element by id. Returns `any` on purpose: the page uses many kinds of element
- * (inputs, buttons, panels), each checked where it is used.
+ * Looks up an element of this page by id (every id used here is in the page).
  * @param {string} id
- * @returns {any}
+ * @returns {HTMLElement}
  */
-const $ = (id) => document.getElementById(id);
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+/** The same for an <input>. @param {string} id */
+const $input = (id) => /** @type {HTMLInputElement} */ ($(id));
+/** The same for a <button>. @param {string} id */
+const $button = (id) => /** @type {HTMLButtonElement} */ ($(id));
+/** The same for a <form>. @param {string} id */
+const $form = (id) => /** @type {HTMLFormElement} */ ($(id));
+/** The same for a <textarea>. @param {string} id */
+const $area = (id) => /** @type {HTMLTextAreaElement} */ ($(id));
+/** @param {number} n @param {string} word */
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
+/** @param {unknown} s */
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
 // Answers can use simple markdown: **bold**, "- " or "1. " lists, blank lines between paragraphs.
 // Everything is escaped first and only fixed tags are added, so no HTML from an answer ever runs.
+/** @param {string} s */
 const mdInline = (s) =>
   s
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+/** @param {unknown} src */
 const md = (src) => {
   let out = '';
+  /** @type {'ul' | 'ol' | null} */
   let list = null;
+  /** @type {string[]} */
   let para = [];
   const flush = () => {
     if (para.length) {
@@ -62,6 +78,7 @@ const md = (src) => {
   return out;
 };
 const fmt = md;
+/** @param {string} iso */
 const ago = (iso) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1
@@ -72,6 +89,7 @@ const ago = (iso) => {
         ? `${Math.round(m / 60)}h ago`
         : `${Math.round(m / 1440)}d ago`;
 };
+/** A link that is safe to put in an href (http or https only). @param {string} u */
 const safeHref = (u) => {
   try {
     const h = new URL(u, location.origin).href;
@@ -81,10 +99,25 @@ const safeHref = (u) => {
   }
 };
 
+/**
+ * A bot as /api/bots sends it.
+ * @typedef {Omit<Bot, '_chunks' | 'model'>} BotView
+ * One message in the live preview. Failed turns stay on screen but are not sent back.
+ * @typedef {{ role: 'user' | 'assistant', content: string, sources?: BotSource[], failed?: boolean }} ChatTurn
+ */
+
+/** @type {BotView | null} */
 let bot = null;
+/** @type {ChatTurn[]} */
 let chat = [];
 let busy = false;
 
+/**
+ * @template T  the answer's shape (from the type on the variable it is saved in)
+ * @param {string} url
+ * @param {RequestInit} [o]
+ * @returns {Promise<T>}
+ */
 async function api(url, o = {}) {
   const res = await fetch(url, { ...o, headers: { 'Content-Type': 'application/json' } });
   const data = await res.json().catch(() => ({}));
@@ -99,6 +132,7 @@ const STEPS = [
   'Splitting the text into searchable pieces',
   "Writing the bot's greeting and starter questions",
 ];
+/** @param {string} label */
 function showBuilding(label) {
   $('work').innerHTML =
     `<section class="card building"><div class="msg"><span class="spinner dark"></span> <b>Building a chatbot for ${esc(label)}</b></div>
@@ -106,7 +140,8 @@ function showBuilding(label) {
     <p class="muted small">Reading a site takes 20 to 40 seconds.</p></section>`;
   let i = 0;
   const tick = () => {
-    document.querySelectorAll('#steps li').forEach((/** @type {HTMLElement} */ li) => {
+    document.querySelectorAll('#steps li').forEach((node) => {
+      const li = /** @type {HTMLElement} */ (node);
       const n = Number(li.dataset.i);
       li.className = n < i ? 'done' : n === i ? 'on' : '';
       li.textContent = `${n < i ? '✓' : n === i ? '◌' : '○'} ${STEPS[n]}`;
@@ -117,12 +152,17 @@ function showBuilding(label) {
   return setInterval(tick, 6000);
 }
 
+/**
+ * @param {string | null} url  the site to read, or null for the demo site
+ * @param {string} label
+ */
 async function build(url, label) {
   if (busy) return;
   busy = true;
-  $('build').disabled = true;
+  $button('build').disabled = true;
   const timer = showBuilding(label);
   try {
+    /** @type {{ bot: BotView }} */
     const data = await api(url ? '/api/bots' : '/api/bots/demo', {
       method: 'POST',
       body: JSON.stringify(url ? { url } : {}),
@@ -131,21 +171,22 @@ async function build(url, label) {
     loadBots();
   } catch (e) {
     $('work').innerHTML =
-      `<section class="card building"><div class="error-banner">⚠️ ${esc(e.message)}</div></section>`;
+      `<section class="card building"><div class="error-banner">⚠️ ${esc(/** @type {Error} */ (e).message)}</div></section>`;
   } finally {
     clearInterval(timer);
     busy = false;
-    $('build').disabled = false;
+    $button('build').disabled = false;
   }
 }
-$('buildForm').addEventListener('submit', (e) => {
+$form('buildForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const u = $('url').value.trim();
+  const u = $input('url').value.trim();
   if (u) build(u, u);
 });
-$('demo').addEventListener('click', () => build(null, 'the demo guesthouse site'));
+$button('demo').addEventListener('click', () => build(null, 'the demo guesthouse site'));
 
 // ---------- Bot view ----------
+/** @param {BotView} b */
 function open(b) {
   bot = b;
   chat = [];
@@ -202,7 +243,7 @@ function open(b) {
     e.preventDefault();
     if (b.demo) {
       // Shared demo: try the settings in the preview without saving them for everyone.
-      const starters = $('sStart')
+      const starters = $area('sStart')
         .value.split('\n')
         .map((q) => q.trim())
         .filter(Boolean)
@@ -211,9 +252,9 @@ function open(b) {
         ...b,
         settings: {
           ...b.settings,
-          title: $('sTitle').value.trim() || b.settings.title,
-          color: $('sColor').value,
-          greeting: $('sGreet').value.trim() || b.settings.greeting,
+          title: $input('sTitle').value.trim() || b.settings.title,
+          color: $input('sColor').value,
+          greeting: $area('sGreet').value.trim() || b.settings.greeting,
           starters,
         },
       };
@@ -225,14 +266,15 @@ function open(b) {
       return;
     }
     try {
+      /** @type {{ bot: BotView }} */
       const { bot: nb } = await api(`/api/bots/${b.id}`, {
         method: 'PUT',
         body: JSON.stringify({
           settings: {
-            title: $('sTitle').value,
-            color: $('sColor').value,
-            greeting: $('sGreet').value,
-            starters: $('sStart').value.split('\n'),
+            title: $input('sTitle').value,
+            color: $input('sColor').value,
+            greeting: $area('sGreet').value,
+            starters: $area('sStart').value.split('\n'),
           },
         }),
       });
@@ -242,8 +284,9 @@ function open(b) {
       renderChat();
       loadBots();
     } catch (err) {
-      if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad');
-      else alert(err.message);
+      const message = /** @type {Error} */ (err).message;
+      if (window.uiToast) window.uiToast(`⚠️ ${message}`, 'bad');
+      else alert(message);
     }
   };
   if ($('delBot'))
@@ -257,16 +300,17 @@ function open(b) {
     };
   $('pForm').onsubmit = (e) => {
     e.preventDefault();
-    const q = $('pInput').value.trim();
+    const q = $input('pInput').value.trim();
     if (q) {
-      $('pInput').value = '';
+      $input('pInput').value = '';
       ask(q);
     }
   };
 }
 
 function renderChat() {
-  const s = bot.settings;
+  // Only called with a bot open.
+  const s = /** @type {BotView} */ (bot).settings;
   let html = `<div class="m bot">${esc(s.greeting)}</div>`;
   if (!chat.length && s.starters.length)
     html += `<div class="starters">${s.starters.map((q) => `<button type="button">${esc(q)}</button>`).join('')}</div>`;
@@ -280,12 +324,15 @@ function renderChat() {
   $('pBody').innerHTML = html;
   $('pBody')
     .querySelectorAll('.starters button')
-    .forEach((b) => {
-      b.onclick = () => ask(b.textContent);
+    .forEach((node) => {
+      const b = /** @type {HTMLButtonElement} */ (node);
+      // An element's textContent is always a string.
+      b.onclick = () => ask(/** @type {string} */ (b.textContent));
     });
   $('pBody').scrollTop = $('pBody').scrollHeight;
 }
 
+/** @param {string} q */
 async function ask(q) {
   if (busy || !bot) return;
   busy = true;
@@ -294,6 +341,7 @@ async function ask(q) {
   try {
     // Failed turns stay on screen but are never sent back to the server as conversation.
     const history = chat.filter((m) => !m.failed).map(({ role, content }) => ({ role, content }));
+    /** @type {{ answer: string, sources: BotSource[] }} */
     const data = await api(`/api/widget/${bot.id}/chat`, {
       method: 'POST',
       body: JSON.stringify({ messages: history }),
@@ -301,7 +349,7 @@ async function ask(q) {
     chat.push({ role: 'assistant', content: data.answer, sources: data.sources });
   } catch (e) {
     chat[chat.length - 1].failed = true; // the question that failed
-    chat.push({ role: 'assistant', content: `⚠️ ${e.message}`, failed: true });
+    chat.push({ role: 'assistant', content: `⚠️ ${/** @type {Error} */ (e).message}`, failed: true });
   } finally {
     busy = false;
     renderChat();
@@ -311,6 +359,7 @@ async function ask(q) {
 // ---------- List ----------
 async function loadBots() {
   try {
+    /** @type {{ bots: BotView[] }} */
     const { bots } = await api('/api/bots');
     $('bots').innerHTML = bots.length
       ? bots
@@ -322,18 +371,22 @@ async function loadBots() {
           .join('')
       : '<li class="empty-state small"><span>Chatbots you build show up here.</span></li>';
   } catch (e) {
-    $('bots').innerHTML = `<li class="error-banner">⚠️ ${esc(e.message)}</li>`;
+    $('bots').innerHTML = `<li class="error-banner">⚠️ ${esc(/** @type {Error} */ (e).message)}</li>`;
   }
 }
 $('bots').addEventListener('click', async (e) => {
   const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('li[data-id]'));
   if (!li) return;
   try {
-    open((await api(`/api/bots/${encodeURIComponent(li.dataset.id)}`)).bot);
+    // The list item matched [data-id], so it has one.
+    /** @type {{ bot: BotView }} */
+    const answer = await api(`/api/bots/${encodeURIComponent(/** @type {string} */ (li.dataset.id))}`);
+    open(answer.bot);
     loadBots();
   } catch (err) {
-    if (window.uiToast) window.uiToast(`⚠️ ${err.message}`, 'bad');
-    else alert(err.message);
+    const message = /** @type {Error} */ (err).message;
+    if (window.uiToast) window.uiToast(`⚠️ ${message}`, 'bad');
+    else alert(message);
   }
 });
 loadBots();

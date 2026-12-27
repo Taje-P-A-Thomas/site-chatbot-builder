@@ -29,6 +29,7 @@ const DEMO_PROFILE = {
 };
 
 // Each answer cites pages by tag; tags become [n] using the sources the server found.
+/** @type {Record<string, RegExp>} */
 const PAGES = {
   home: /treasure beach|^mango walk guesthouse/i,
   rooms: /rooms/i,
@@ -36,6 +37,7 @@ const PAGES = {
   things: /things to do/i,
   faq: /faq|questions/i,
 };
+/** @type {Record<string, string>} */
 const ROOMS = {
   garden:
     'The Garden Room has a queen bed, opens onto the garden and sleeps 2: US$95 per night from May to mid-December, and US$115 from mid-December to April {rooms}.',
@@ -164,14 +166,25 @@ const INTENTS = [
 const DEMO_FALLBACK =
   "I don't have that information on the Mango Walk website. For that, it's best to contact the guesthouse directly: Phone / WhatsApp (876) 555-0198 or stay@mangowalk.example.";
 
+/**
+ * A website excerpt from the server's prompt, numbered as the answer cites it.
+ * @typedef {{ n: number, page: string, text: string }} DemoSource
+ */
+
+/** @param {unknown} system @returns {DemoSource[]} */
 function parseSources(system) {
   return [...String(system || '').matchAll(/<source n="(\d+)" page="([^"]*)">\n?([\s\S]*?)\n?<\/source>/g)].map(
     (m) => ({ n: Number(m[1]), page: m[2], text: m[3] }),
   );
 }
+/**
+ * Turns the {page} tags in an answer into [n] citations of the sources the server found.
+ * @param {string} text
+ * @param {DemoSource[]} sources
+ */
 function cite(text, sources) {
   return text
-    .replace(/\s?\{(\w+)\}/g, (all, tag) => {
+    .replace(/\s?\{(\w+)\}/g, (all, /** @type {string} */ tag) => {
       const re = PAGES[tag];
       const s = re && sources.find((x) => re.test(x.page));
       return s ? ` [${s.n}]` : '';
@@ -179,9 +192,14 @@ function cite(text, sources) {
     .replace(/(\[\d+\])(\s*\1)+/g, '$1');
 }
 
+/**
+ * @param {ClaudeMessageParam[]} messages
+ * @param {DemoSource[]} sources
+ */
 function demoAnswer(messages, sources) {
   const users = messages.filter((m) => m.role === 'user').map((m) => String(m.content || ''));
   const q = users[users.length - 1] || '';
+  /** @param {string} text */
   const match = (text) => INTENTS.filter((it) => it.re.test(text));
   let hits = match(q);
   // Greetings and thanks only count when that's all the message says.
@@ -194,15 +212,17 @@ function demoAnswer(messages, sources) {
   const specific = hits.filter((h) => h.id !== 'rooms' && h.id !== 'book');
   let chosen = (specific.length ? specific : hits).slice(0, 2);
   if (/\b(book|reserve|availab)/i.test(q) && !chosen.some((h) => h.id === 'book'))
-    chosen = [INTENTS.find((h) => h.id === 'book'), ...chosen].slice(0, 2);
+    chosen = [/** @type {(typeof INTENTS)[number]} */ (INTENTS.find((h) => h.id === 'book')), ...chosen].slice(0, 2);
   const parts = chosen.map((h) => {
     if (h.id === 'rooms' || (h.id === 'kids' && /\b(price|cost|how much)\b/i.test(q))) {
       const ctx = q.split(/\s+/).length <= 7 && users.length > 1 ? `${q} ${users[users.length - 2]}` : q;
-      const which = [
-        /garden/i.test(ctx) && 'garden',
-        /sea.?view|balcony|king/i.test(ctx) && 'sea',
-        /family|cottage|four|4 people/i.test(ctx) && 'family',
-      ].filter(Boolean);
+      const which = /** @type {string[]} */ (
+        [
+          /garden/i.test(ctx) && 'garden',
+          /sea.?view|balcony|king/i.test(ctx) && 'sea',
+          /family|cottage|four|4 people/i.test(ctx) && 'family',
+        ].filter(Boolean)
+      );
       if (which.length) return which.map((w) => ROOMS[w]).join(' ');
     }
     return h.a;
@@ -216,6 +236,7 @@ const STOP = new Set(
     ' ',
   ),
 );
+/** @param {unknown} s */
 const tok = (s) =>
   String(s)
     .toLowerCase()
@@ -242,6 +263,7 @@ const EXPAND = [
 ];
 
 // Remove the page title and menu words that run into the first sentence of an excerpt.
+/** @param {string} text @param {string} page */
 function cleanExcerpt(text, page) {
   let t = String(text).replace(/\s+/g, ' ').trim();
   const parts = String(page || '')
@@ -260,6 +282,11 @@ function cleanExcerpt(text, page) {
   return t;
 }
 
+/**
+ * @param {string} system
+ * @param {ClaudeMessageParam[]} messages
+ * @param {DemoSource[]} sources
+ */
 function genericAnswer(system, messages, sources) {
   const name = (String(system).match(/^You are the website chat assistant for (.+?)\. /m) || [])[1] || 'this business';
   const contact = (String(system).match(/suggest contacting them: (.+?)\. Never guess\./) || [])[1] || '';
@@ -277,6 +304,7 @@ function genericAnswer(system, messages, sources) {
   const extra = EXPAND.filter(([re]) => re.test(q)).flatMap(([, w]) => w);
   if ((!core.length && !extra.length && !priceQ) || !sources.length) return noInfo;
 
+  /** @type {{ n: number, text: string, i: number, words: Set<string> }[]} */
   const sentences = [];
   for (const s of sources) {
     const text = cleanExcerpt(s.text.replace(/\s*\n\s*-\s*/g, '. '), s.page);
@@ -288,7 +316,9 @@ function genericAnswer(system, messages, sources) {
   }
   if (!sentences.length) return noInfo;
   const N = sentences.length;
+  /** @param {string} w */
   const df = (w) => sentences.filter((x) => x.words.has(w)).length;
+  /** @param {string} w */
   const idf = (w) => Math.log(1 + N / (df(w) || N));
   const scored = sentences
     .map((x) => {
@@ -314,11 +344,13 @@ function genericAnswer(system, messages, sources) {
   const picked = [best];
   const second = scored.find((x) => x !== best && x.text !== best.text && x.score >= best.score * 0.7);
   if (second) picked.push(second);
+  /** @param {string} t */
   const end = (t) => (/[.!?]$/.test(t) ? t.slice(0, -1) : t);
   return `${picked.map((p) => `${end(p.text)} [${p.n}].`).join(' ')}\n\n(Sample mode: this demo has no Claude API key, so it quotes the closest lines from the website.)`;
 }
 
 // ---------- Profile for any other website ----------
+/** @param {string} content */
 function pagesOf(content) {
   return [...String(content).matchAll(/<page n="(\d+)" title="([^"]*)">\n([\s\S]*?)\n<\/page>/g)].map((m) => ({
     n: Number(m[1]),
@@ -326,6 +358,7 @@ function pagesOf(content) {
     text: m[3],
   }));
 }
+/** @param {string} title @param {string} url */
 function siteName(title, url) {
   const parts = String(title || '')
     .split(/\s+[|·–—-]\s+|\s+:\s+/)
@@ -347,6 +380,7 @@ function siteName(title, url) {
 }
 const PALETTE = ['#2563eb', '#0d9488', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#c2410c'];
 
+/** A bot_profile answer built with simple text rules. @param {string} content */
 function genericProfile(content) {
   const url = (String(content).match(/^Website: (.*)$/m) || [])[1] || '';
   const pages = pagesOf(content);
@@ -378,6 +412,7 @@ function genericProfile(content) {
             .join(', ')}`
         : ''
     }.`;
+  /** @param {RegExp} re */
   const has = (re) => re.test(lower);
   const topics = [];
   if (has(/\b(price|pricing|rates?|cost|\$|us\$|£|€|fee)\b/)) topics.push(['prices', 'How much does it cost?']);
@@ -424,7 +459,9 @@ function genericProfile(content) {
   };
 }
 
+/** @template T @param {T} o @returns {T} */
 const clone = (o) => JSON.parse(JSON.stringify(o));
+/** @param {string} content */
 function isDemoSite(content) {
   return (
     /^Website: \/demo-site\//m.test(content) ||
@@ -432,8 +469,14 @@ function isDemoSite(content) {
   );
 }
 
+/**
+ * @param {ClaudeRequest} body
+ * @returns {SampleOutput}
+ */
 function respond(body) {
-  const schema = body.output_config?.format?.schema;
+  const schema = /** @type {{ properties?: { business_name?: unknown } } | undefined} */ (
+    body.output_config?.format?.schema
+  );
   if (schema?.properties?.business_name) {
     const content = String(body.messages?.[0]?.content || '');
     return { json: isDemoSite(content) ? clone(DEMO_PROFILE) : genericProfile(content) };

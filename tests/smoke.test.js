@@ -10,7 +10,9 @@ test('exports its Express app and does not listen when VERCEL is set', () => {
 });
 
 describe('Website chatbot builder', { skip: SKIP }, () => {
+  /** @type {Awaited<ReturnType<typeof setup>>} */
   let h;
+  /** @type {number} */
   let P;
   before(async () => {
     h = await setup();
@@ -38,7 +40,7 @@ describe('Website chatbot builder', { skip: SKIP }, () => {
     });
     assert.equal(chat.status, 200);
     assert.ok(chat.data.answer);
-    assert.match(h.mock.calls.at(-1).body.system, /Check-in/i);
+    assert.match(h.mock.lastCall().body.system, /Check-in/i);
   });
 
   test('crawls a live site, serves the widget with CORS, blocks private addresses', async () => {

@@ -13,6 +13,7 @@
   const base = new URL(script.src, location.href).origin;
   const botId = encodeURIComponent(script.dataset.bot || '');
   const key = `sitebot-${botId}`;
+  /** @type {{ role: 'user' | 'assistant', content: string, sources?: BotSource[] }[]} */
   let history = [];
   try {
     history = JSON.parse(sessionStorage.getItem(key) || '[]').slice(-20);
@@ -36,6 +37,7 @@
     )
     .then((bot) => mount({ ...fallback, ...bot, starters: Array.isArray(bot.starters) ? bot.starters : [] }));
 
+  /** @param {{ title: string, greeting: string, starters: string[], color: string }} bot */
   function mount(bot) {
     const c = /^#[0-9a-f]{6}$/i.test(bot.color) ? bot.color : '#65a30d';
     const css = `
@@ -84,6 +86,7 @@
     panel.append(head, body, form, el('div', 'sb-foot', 'AI assistant · may make mistakes'));
     document.body.append(panel, btn);
 
+    /** @param {boolean} open */
     const toggle = (open) => {
       panel.classList.toggle('open', open);
       if (open) setTimeout(() => input.focus(), 50);
@@ -106,7 +109,8 @@
       });
       body.append(s);
     }
-    if (script.dataset.open === 'true') toggle(true);
+    // script was checked at the top (mount() runs only after that).
+    if (/** @type {HTMLScriptElement} */ (script).dataset.open === 'true') toggle(true);
 
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -117,6 +121,7 @@
       }
     };
     let busy = false;
+    /** @param {string} q */
     async function send(q) {
       if (busy) return;
       busy = true;
@@ -137,7 +142,7 @@
         add('assistant', data.answer, data.sources);
       } catch (err) {
         history.pop();
-        add('assistant', `Sorry, ${err.message}`);
+        add('assistant', `Sorry, ${/** @type {Error} */ (err).message}`);
       } finally {
         dots.remove();
         busy = false;
@@ -148,20 +153,32 @@
         }
       }
     }
+    /** @param {unknown} s */
     const esc = (s) =>
       String(s).replace(
         /[&<>"']/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+        (c) =>
+          /** @type {Record<string, string>} */ ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;',
+          })[c],
       );
     // Answers can use simple markdown: **bold**, "- " or "1. " lists, blank lines between paragraphs.
     // Everything is escaped first and only fixed tags are added, so no HTML from an answer ever runs.
+    /** @param {string} s */
     const mdInline = (s) =>
       s
         .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
         .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+    /** @param {unknown} src */
     const md = (src) => {
       let out = '';
+      /** @type {'ul' | 'ol' | null} */
       let list = null;
+      /** @type {string[]} */
       let para = [];
       const flush = () => {
         if (para.length) {
@@ -204,6 +221,11 @@
       return out;
     };
 
+    /**
+     * @param {string} role  "user" or "assistant"
+     * @param {string} text
+     * @param {BotSource[]} [sources]
+     */
     function add(role, text, sources) {
       const m = el('div', `sb-m ${role === 'user' ? 'sb-out' : 'sb-in'}`, role === 'user' ? text : '');
       if (role !== 'user') {
@@ -232,6 +254,13 @@
       body.scrollTop = body.scrollHeight;
     }
   }
+  /**
+   * @template {keyof HTMLElementTagNameMap} K
+   * @param {K} tag
+   * @param {string} [cls]
+   * @param {string} [text]
+   * @returns {HTMLElementTagNameMap[K]}
+   */
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
