@@ -63,6 +63,9 @@ const hex = (c, fallback) => (/^#[0-9a-f]{6}$/i.test(String(c || '').trim()) ? S
 
 // profile: a ready-made answer in the bot_profile shape (used for the demo site's fallback and seed),
 // so no AI call is needed.
+/**
+ * @param {{ id?: string, sourceUrl: string, pages: any[], skipped?: number, demo?: boolean, profile?: any }} options
+ */
 async function buildBot({ id, sourceUrl, pages, skipped = 0, demo = false, profile = null }) {
   const chunks = chunkPages(
     pages.map((p) => `${p.title}\n\n${p.text}`),
@@ -255,7 +258,7 @@ app.get('/api/ai-status', (req, res) => res.json(aiStatus()));
 
 // The fictional demo website (Mango Walk Guesthouse) with the chat bubble on it.
 app.get(['/demo-site', '/demo-site/', '/demo-site/:file'], (req, res) => {
-  const file = req.params.file || 'index.html';
+  const file = String(req.params.file || 'index.html');
   if (!Object.hasOwn(DEMO_FILES, file)) return res.status(404).send('Not found');
   res.type(path.extname(file)).set('cache-control', 'public, max-age=3600').send(DEMO_FILES[file]());
 });

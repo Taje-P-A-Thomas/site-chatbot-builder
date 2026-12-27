@@ -1,3 +1,9 @@
+/**
+ * Looks up an element by id. Returns `any` on purpose: the page uses many kinds of element
+ * (inputs, buttons, panels), each checked where it is used.
+ * @param {string} id
+ * @returns {any}
+ */
 const $ = (id) => document.getElementById(id);
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
 const esc = (s) =>
@@ -57,7 +63,7 @@ const md = (src) => {
 };
 const fmt = md;
 const ago = (iso) => {
-  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1
     ? 'just now'
     : m < 60
@@ -100,7 +106,7 @@ function showBuilding(label) {
     <p class="muted small">Reading a site takes 20 to 40 seconds.</p></section>`;
   let i = 0;
   const tick = () => {
-    document.querySelectorAll('#steps li').forEach((li) => {
+    document.querySelectorAll('#steps li').forEach((/** @type {HTMLElement} */ li) => {
       const n = Number(li.dataset.i);
       li.className = n < i ? 'done' : n === i ? 'on' : '';
       li.textContent = `${n < i ? '✓' : n === i ? '◌' : '○'} ${STEPS[n]}`;
@@ -320,7 +326,7 @@ async function loadBots() {
   }
 }
 $('bots').addEventListener('click', async (e) => {
-  const li = e.target.closest('li[data-id]');
+  const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('li[data-id]'));
   if (!li) return;
   try {
     open((await api(`/api/bots/${encodeURIComponent(li.dataset.id)}`)).bot);

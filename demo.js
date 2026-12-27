@@ -225,6 +225,7 @@ const tok = (s) =>
     .map((w) => w.replace(/(ing|ed)$/, '').replace(/(?<!s)s$/, ''));
 
 const INTENT_WORDS = new Set(['much', 'cost', 'price', 'pric', 'charge', 'fee', 'rate', 'expensive', 'cheap']);
+/** @type {Array<[RegExp, string[]]>} */
 const EXPAND = [
   [
     /\b(where|located|location|address|find you|directions|get there)\b/i,

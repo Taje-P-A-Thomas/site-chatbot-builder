@@ -5,7 +5,9 @@
  * Optional: data-open="true" to start open.
  */
 (function () {
-  const script = document.currentScript || document.querySelector('script[src*="widget.js"][data-bot]');
+  const script = /** @type {HTMLScriptElement | null} */ (
+    document.currentScript || document.querySelector('script[src*="widget.js"][data-bot]')
+  );
   if (!script || window.__siteBotWidget) return;
   window.__siteBotWidget = true;
   const base = new URL(script.src, location.href).origin;
