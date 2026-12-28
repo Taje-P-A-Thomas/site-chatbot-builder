@@ -357,16 +357,29 @@ async function ask(q) {
 }
 
 // ---------- List ----------
+let openedFirst = false;
 async function loadBots() {
   try {
     /** @type {{ bots: BotView[] }} */
     const { bots } = await api('/api/bots');
+    // A first visit opens the ready-made demo chatbot, so there is something to try straight away.
+    if (!bot && !openedFirst && bots.length) {
+      openedFirst = true;
+      const first = bots.find((b) => b.demo) || bots[0];
+      try {
+        /** @type {{ bot: BotView }} */
+        const answer = await api(`/api/bots/${encodeURIComponent(first.id)}`);
+        if (!bot) open(answer.bot);
+      } catch {
+        // Leave the empty view; the list below still works.
+      }
+    }
     $('bots').innerHTML = bots.length
       ? bots
           .map(
-            (b) => `<li data-id="${esc(b.id)}" class="${bot?.id === b.id ? 'active' : ''}">
+            (b) => `<li data-id="${esc(b.id)}" class="${bot?.id === b.id ? 'active' : ''}"><button type="button" class="bot-pick"${bot?.id === b.id ? ' aria-current="true"' : ''}>
       <span class="n"><i class="dot" style="background:${esc(b.settings.color)}"></i>${esc(b.profile.name)}</span>
-      <span class="muted small">${plural(b.pages.length, 'page')} · ${plural(b.chats, 'question')} · ${ago(b.createdAt)}</span></li>`,
+      <span class="muted small">${plural(b.pages.length, 'page')} · ${plural(b.chats, 'question')} · ${ago(b.createdAt)}</span></button></li>`,
           )
           .join('')
       : '<li class="empty-state small"><span>Chatbots you build show up here.</span></li>';
