@@ -377,7 +377,9 @@ async function loadBots() {
     $('bots').innerHTML = bots.length
       ? bots
           .map(
-            (b) => `<li data-id="${esc(b.id)}" class="${bot?.id === b.id ? 'active' : ''}"><button type="button" class="bot-pick"${bot?.id === b.id ? ' aria-current="true"' : ''}>
+            (
+              b,
+            ) => `<li data-id="${esc(b.id)}" class="${bot?.id === b.id ? 'active' : ''}"><button type="button" class="bot-pick"${bot?.id === b.id ? ' aria-current="true"' : ''}>
       <span class="n"><i class="dot" style="background:${esc(b.settings.color)}"></i>${esc(b.profile.name)}</span>
       <span class="muted small">${plural(b.pages.length, 'page')} · ${plural(b.chats, 'question')} · ${ago(b.createdAt)}</span></button></li>`,
           )
