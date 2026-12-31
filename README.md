@@ -10,7 +10,16 @@ Part of Tajé Thomas's AI portfolio. Powered by Claude.
 **Portfolio pillar:** AI & Software Systems  
 **More of my work:** [all projects](https://github.com/Taje-P-A-Thomas?tab=repositories)
 
-![Screenshot](docs/screenshot.jpg)
+## Screenshots
+
+![The demo guesthouse bot: pages it learned from and a live preview](docs/screenshots/home.jpg)
+_The demo guesthouse bot: pages it learned from and a live preview._
+
+![The preview answering a visitor with sources](docs/screenshots/preview-chat.jpg)
+_The preview answering a visitor with sources._
+
+![The account panel for the shared demo account](docs/screenshots/account.jpg)
+_The account panel for the shared demo account._
 
 A fictional demo site (Mango Walk Guesthouse in Treasure Beach) is included at `/demo-site/`, already wired up with the bubble, so visitors can try it without a website of their own.
 
