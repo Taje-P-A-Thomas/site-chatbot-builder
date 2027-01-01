@@ -14,7 +14,7 @@ Build a Node 20+ Express app that turns any business website into an embeddable 
 - Builder page (plain HTML/CSS/JS): URL box and "try the demo site" link in the header, progress steps while building, a list of built bots, a details panel (pages read, gaps, editable settings, embed snippet with Copy), and a live chat preview.
 - A small fictional demo website in public/demo-site/ (a guesthouse with rooms, policies, things to do and FAQ pages) that includes the widget.
 - Store bots in Postgres (lib/store.js). Report bot_built and bot_chat to the dashboard. Rate limit, GET /health.
-- Footer: "Built by Tajé Thomas · AI automation portfolio".
+- Footer: "Designed and Developed by Tajé Pierre André Thomas · AI automation portfolio".
 
 Project conventions:
 - No frontend framework or build step. Static files are served from /public.

@@ -4,7 +4,7 @@
 
 Paste a website address and get a chat assistant for it. The server reads up to 12 pages of the site, Claude writes the bot's greeting and starter questions, and the bot answers visitors' questions from the site's own text, citing the pages it used. When the site doesn't cover something, it says so and points people to the business's contact details instead of guessing. One script tag puts the bubble on any website.
 
-Part of Tajé Thomas's AI portfolio. Powered by Claude.
+Part of Tajé Thomas's AI portfolio. Designed and Developed by Tajé Pierre André Thomas. Powered by Claude.
 
 **Live demo:** https://taje-site-chatbot-builder.vercel.app  
 **Portfolio pillar:** AI & Software Systems  
